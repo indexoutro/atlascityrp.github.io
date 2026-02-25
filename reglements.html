@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Règlements</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <img src="assets/logo.png">
+  <div class="nav-links">
+    <a href="index.html">Accueil</a>
+    <a class="active" href="reglements.html">Règlements</a>
+  </div>
+  <div></div>
+</nav>
+
+<div class="wrapper">
+
+  <div class="sidebar">
+    <h3>Navigation</h3>
+    <div class="navcat active" data-cat="general">Général</div>
+    <div class="navcat" data-cat="legal">Légal</div>
+    <div class="navcat" data-cat="911">911</div>
+    <div class="navcat" data-cat="illegal">Illégal</div>
+  </div>
+
+  <div class="content">
+
+    <div class="header-rules">
+      <h1>Règlements du serveur</h1>
+      <div class="search">
+        <input id="searchRules" placeholder="Rechercher dans les règles...">
+      </div>
+    </div>
+
+    <div id="rulesContainer"></div>
+
+  </div>
+</div>
+
+<script src="rules.js?v=3"></script>
+
+<script>
+
+/* ===============================
+   FORMAT MARKDOWN SIMPLE
+================================= */
+
+function formatText(text){
+  if(!text) return "";
+
+  // sécurité
+  text = text.replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+  // **gras**
+  text = text.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>");
+
+  // listes "- texte"
+  text = text.replace(/^- (.*)$/gm,"<li>$1</li>");
+
+  // regroupe li -> ul
+  text = text.replace(/(<li>.*<\/li>)/gs,"<ul>$1</ul>");
+
+  // retours ligne
+  text = text.replace(/\n/g,"<br>");
+
+  return text;
+}
+
+
+/* ===============================
+   VARIABLES
+================================= */
+
+let currentCategory="general";
+
+
+function cleanWeapons(text){
+ return text
+   .replace(/×\d+/g,"")
+   .replace(/\s+/g," ")
+   .trim();
+}
+
+
+/* ===============================
+   RENDER RULES
+================================= */
+
+function renderRules(filter=""){
+ const container=document.getElementById("rulesContainer");
+ container.innerHTML="";
+
+ const rules=RULES.filter(r=>r.category===currentCategory);
+
+ rules.forEach(rule=>{
+
+   const searchable=(rule.title+(rule.description||"")).toLowerCase();
+   if(filter && !searchable.includes(filter)) return;
+
+   const div=document.createElement("div");
+   div.className="rule";
+
+   let content="";
+
+   /* TABLE */
+   if(rule.type==="table"){
+     content="<div class='rule-content'><table class='rule-table'><tr>";
+
+     rule.headers.forEach(h=>content+=`<th>${h}</th>`);
+     content+="</tr>";
+
+     rule.rows.forEach(row=>{
+       content+="<tr>";
+       row.forEach(cell=>content+=`<td>${cell}</td>`);
+       content+="</tr>";
+     });
+
+     content+="</table></div>";
+   }
+
+   /* WEAPONS */
+   else if(rule.type==="weapons"){
+     content="<div class='rule-content'>";
+
+     rule.groups.forEach(g=>{
+       content+=`
+       <div class="weapon-group">
+         <div class="weapon-title">${g.name}</div>
+         <div class="weapon-list">${cleanWeapons(g.list)}</div>
+       </div>`;
+     });
+
+     content+="</div>";
+   }
+
+   /* NORMAL TEXT */
+   else{
+     content=`<div class="rule-content">${formatText(rule.description)}</div>`;
+   }
+
+   div.innerHTML=`
+     <div class="rule-title">${rule.title}</div>
+     ${content}
+   `;
+
+   div.querySelector(".rule-title").onclick=()=>{
+     div.classList.toggle("open");
+   };
+
+   container.appendChild(div);
+ });
+}
+
+
+/* ===============================
+   CATEGORY CLICK
+================================= */
+
+document.querySelectorAll(".navcat").forEach(btn=>{
+ btn.onclick=()=>{
+   document.querySelectorAll(".navcat").forEach(b=>b.classList.remove("active"));
+   btn.classList.add("active");
+   currentCategory=btn.dataset.cat;
+   renderRules(document.getElementById("searchRules").value.toLowerCase());
+ }
+});
+
+
+/* ===============================
+   SEARCH
+================================= */
+
+document.getElementById("searchRules").addEventListener("input",e=>{
+ const value=e.target.value.toLowerCase();
+
+ if(!value){renderRules();return;}
+
+ for(const rule of RULES){
+   const text=(rule.title+(rule.description||"")).toLowerCase();
+
+   if(text.includes(value)){
+     currentCategory=rule.category;
+
+     document.querySelectorAll(".navcat").forEach(b=>{
+       b.classList.toggle("active",b.dataset.cat===rule.category);
+     });
+
+     renderRules(value);
+
+     setTimeout(()=>{
+       const first=document.querySelector(".rule");
+       if(first){
+         first.classList.add("open");
+         first.scrollIntoView({behavior:"smooth",block:"center"});
+       }
+     },50);
+
+     break;
+   }
+ }
+});
+
+renderRules();
+
+</script>
+
+</body>
+</html>
